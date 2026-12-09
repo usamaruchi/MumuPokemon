@@ -6,11 +6,10 @@
   <meta name="color-scheme" content="light">
   <title>小木木・會員資料庫</title>
   <link rel="icon" href="favicon.ico?v=transparent" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
-  <link rel="stylesheet" href="styles.css?v=20261110-cards-5">
-  <script src="data.js?v=20261126" defer></script>
-  <script src="data-policy.js" defer></script>
-  <script src="import-excel.js" defer></script>
-  <script src="app.js?v=20261110-category-3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261209-search-only">
+  <script src="data.js?v=20261209" defer></script>
+  <script src="data-policy.js?v=20261209" defer></script>
+  <script src="app.js?v=20261209-search-only" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -18,18 +17,12 @@
     <div class="nav-label">資料瀏覽</div>
     <nav id="category-nav" aria-label="遊戲分類"></nav>
     <!-- 每次更新網站時，同步修改 datetime 與顯示日期。 -->
-    <p class="sidebar-updated">更新日期：<time datetime="2026-11-26">2026.11.26</time></p>
+    <p class="sidebar-updated">更新日期：<time datetime="2026-12-09">2026.12.09</time></p>
   </aside>
   <main>
     <header class="topbar">
       <span>小木木飼育屋 <span class="slash">/</span> 會員管理</span>
-      <div class="data-actions" role="group" aria-label="Excel 匯入與匯出">
-        <a class="download-template" href="outputs/member-template/會員名單.xlsx" download title="下載名單後，在「新增人員」工作表填寫；每列一個遊戲角色，同帳號會自動整合。">下載 Excel 名單</a>
-        <button id="import-excel" class="primary" type="button" title="匯入填寫好的 Excel；資料儲存在目前瀏覽器，請保留原檔以便重新匯入。">匯入 Excel</button>
-        <input id="import-file" type="file" accept=".xlsx" aria-label="選取會員名單 Excel" hidden>
-      </div>
     </header>
-    <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
     <section id="stats" class="stats" aria-label="資料統計"></section>
     <section id="workspace" class="workspace" aria-label="會員查詢">
       <div class="workspace-title"><div><h2 id="view-title">全部會員</h2><p id="view-subtitle">跨遊戲整合查詢</p></div><button id="reset" class="text-button" type="button">重設篩選 ↺</button></div>
@@ -41,6 +34,6 @@
       <nav class="pagination" aria-label="會員分頁"><span id="page-info"></span><div><button id="previous" type="button">← 上一頁</button><button id="next" type="button">下一頁 →</button></div></nav>
     </section>
   </main>
-  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-header"><div><div class="eyebrow">MEMBER PROFILE</div><h2 id="detail-title"></h2></div><button id="close-detail" class="close-button" aria-label="關閉會員詳細資料" type="button">×</button></div><div id="detail-body"></div></dialog>
+  <dialog id="detail" aria-labelledby="detail-title"><div class="dialog-header"><div><div class="eyebrow">MEMBER PROFILE</div><h2 id="detail-title"></h2></div><button id="close-detail" class="close-button" aria-label="關閉會員詳細資料" type="button"></button></div><div id="detail-body"></div></dialog>
 </body>
 </html>

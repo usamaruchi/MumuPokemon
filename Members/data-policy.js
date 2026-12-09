@@ -14,6 +14,8 @@
   const normalizeGame = record => ['阿爾','阿爾宙斯'].includes(record.category) ? {...record, category:'阿爾宙斯', version:'阿爾宙斯'} : record.category === 'ZA' ? {...record, version:'ZA'} : record;
   const applyOwnership = record => {
     let result = normalizeGame(record);
+    if (result.category === 'HOME' && result.account === 'ssdcuklcab' && result.name === 'Xun' && result.date === '2026-05-17') result = {...result, channel:'LINE', contact:'004-許顯薰'};
+    if (result.category === 'HOME' && result.account === 'dh1z7n37vd' && result.name === '睿' && result.date === '2026-11-15') result = {...result, contact:'。'};
     if (String(record.role ?? '').trim() === '胖丁') result = {...result, role:'本人', originalRole:'胖丁'};
     const account = confirmedAccounts[String(record.name ?? '').trim()];
     if (!String(record.account ?? '').trim() && account) result = {...result, account, originalAccount:record.account ?? ''};

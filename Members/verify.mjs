@@ -15,7 +15,7 @@ data.records = data.records.map(context.MemberPolicy.applyOwnership);
 const {buildMembers, filterMembers} = context.MemberDirectory;
 assert.equal(data.records.filter(r=>r.internalId==='1686' && r.trainerId==='425142' && r.account==='andy9511060').length,1);
 const members = buildMembers(data);
-assert.equal(data.records.length, 586);
+assert.equal(data.records.length, 588);
 assert.equal(data.activities.length,0);
 assert(data.activities.every(activity=>!['抽抽屋','龍年閃蛋','IG追蹤領閃蛋','蛇年的阿柏怪'].includes(activity.source)));
 assert(data.records.every(record=>!context.MemberPolicy.isRemovedRecord(record)));
@@ -136,39 +136,22 @@ try {
   assert((await page.locator('#detail .profile-summary .badge').count())>=2);
   await page.locator('#close-detail').click();
   await page.locator('#reset').click();
-  // The actual downloadable workbook has a blank entry sheet and must not
-  // accidentally import its reference roster or the examples on the guide.
-  await page.locator('#import-file').setInputFiles(path.join(directory,'outputs/member-template/會員名單.xlsx'));
-  await page.waitForFunction(()=>document.getElementById('import-status').textContent.includes('尚未填寫資料'));
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mumu-members-imported-v1')||'[]').length),0);
-  if (outputDirectory) {
-    const valid=path.join(outputDirectory,'import-valid.xlsx');
-    const invalid=path.join(outputDirectory,'import-invalid.xlsx');
-    if (fs.existsSync(valid)) {
-      await page.locator('#import-file').setInputFiles(valid);
-      await page.waitForFunction(()=>document.getElementById('import-status').textContent.includes('新增 2 筆'));
-      assert.match(await page.locator('#import-status').textContent(),/略過 1 筆完全重複資料、1 筆已移除資料/);
-      await page.locator('#search').fill('template_test_member');
-      assert.equal(await page.locator('.member-card').count(),1);
-      await page.locator('.member-card').click();
-      assert.equal(await page.locator('#detail .profile-summary .badge').count(),2);
-      assert.match(await page.locator('#detail-body').textContent(),/0001/);
-      assert.match(await page.locator('#detail-body').textContent(),/025028/);
-      await page.locator('#close-detail').click();
-      await page.reload();
-      await page.locator('#search').fill('template_test_member');
-      assert.equal(await page.locator('.member-card').count(),1);
-      await page.locator('#import-file').setInputFiles(valid);
-      await page.waitForFunction(()=>document.getElementById('import-status').textContent.includes('新增 0 筆'));
-      assert.match(await page.locator('#import-status').textContent(),/略過 3 筆完全重複資料/);
-      await page.locator('#import-file').setInputFiles(invalid);
-      await page.waitForFunction(()=>document.getElementById('import-status').textContent.includes('尚未匯入'));
-      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mumu-members-imported-v1')).length),2);
-      // Remove only fixtures from this isolated browser profile before screenshots.
-      await page.evaluate(()=>localStorage.removeItem('mumu-members-imported-v1'));
-      await page.reload();
-    }
-  }
+  assert.equal(await page.locator('#import-excel, #import-file, #import-status, .download-template').count(),0);
+  assert.equal(await page.locator('script[src*="import-excel"]').count(),0);
+  // Existing browser-stored records remain searchable after removal of import controls.
+  const legacyRecord={id:'legacy-check',category:'HOME',account:'legacy_saved_member',name:'已儲存會員',method:'手機'};
+  await page.evaluate(record=>localStorage.setItem('mumu-members-imported-v1',JSON.stringify([record])),legacyRecord);
+  await page.reload();
+  await page.locator('#search').fill('legacy_saved_member');
+  assert.equal(await page.locator('.member-card').count(),1);
+  await page.locator('.member-card').click();
+  assert.match(await page.locator('#detail-body').textContent(),/已儲存會員/);
+  await page.locator('#close-detail').click();
+  await page.reload();
+  await page.locator('#search').fill('legacy_saved_member');
+  assert.equal(await page.locator('.member-card').count(),1);
+  await page.evaluate(()=>localStorage.removeItem('mumu-members-imported-v1'));
+  await page.reload();
   await page.locator('#reset').click();
   await page.locator('#next').click();
   assert.match(await page.locator('#page-info').textContent(),/第 2/);
@@ -183,5 +166,5 @@ try {
   await page.locator('#close-detail').click();
   if (outputDirectory) await page.screenshot({path:path.join(outputDirectory,'members-mobile.png'),fullPage:true});
   assert.deepEqual(errors,[]);
-  console.log('Browser checks passed: search, cross-game details, category, empty state, reset, pagination, filters, Excel import, mobile overflow, no JavaScript errors.');
+  console.log('Browser checks passed: search, cross-game details, category, empty state, reset, pagination, filters, retired Excel controls, legacy saved records, mobile overflow, no JavaScript errors.');
 } finally { await browser.close(); }

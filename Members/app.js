@@ -52,18 +52,17 @@
   const data = window.MEMBER_DATA;
   if (!data) { document.getElementById('members').textContent = '無法讀取會員資料，請確認 data.js 與網頁位於同一個資料夾。'; return; }
   data.records = data.records.filter(record=>!MemberPolicy.isExcludedRecord(record)).map(MemberPolicy.applyOwnership);
+  // Keep previously saved member records readable after retiring Excel import.
   const storageKey = 'mumu-members-imported-v1';
-  let imported = [], storageMessage = '';
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (!Array.isArray(saved)) throw new Error('資料格式錯誤');
-    imported = saved.filter(record=>record && typeof record==='object' && typeof record.account==='string' && typeof record.name==='string' && !MemberPolicy.isExcludedRecord(record)).map(MemberPolicy.applyOwnership).filter(record=>data.categories.includes(record.category));
+    let imported = saved.filter(record=>record && typeof record==='object' && typeof record.account==='string' && typeof record.name==='string' && !MemberPolicy.isExcludedRecord(record)).map(MemberPolicy.applyOwnership).filter(record=>data.categories.includes(record.category));
     const known = new Set(data.records.map(MemberPolicy.fingerprint));
     imported = imported.filter(record=>{const key=MemberPolicy.fingerprint(record);if(known.has(key))return false;known.add(key);return true;});
     data.records.push(...imported);
-    if (imported.length) storageMessage = `已載入此瀏覽器儲存的 ${imported.length} 筆新增角色。`;
-  } catch { storageMessage = '此瀏覽器的新增資料無法讀取或無法使用儲存空間；原有名單仍可查詢。'; }
-  let members = buildMembers(data), byId = new Map(members.map(member => [member.id, member]));
+  } catch { /* The bundled roster remains available if legacy storage is unavailable. */ }
+  const members = buildMembers(data), byId = new Map(members.map(member => [member.id, member]));
   const $ = id => document.getElementById(id), e = escapeHtml;
   let category = '', page = 1, lastTrigger = null;
   const pageSize = 12;
@@ -168,34 +167,5 @@
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) $('detail').close();
   });
   document.addEventListener('keydown', event => { if (event.key === '/' && !$('detail').open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { event.preventDefault(); $('search').focus(); } });
-  $('import-status').textContent = storageMessage;
-  $('import-excel').addEventListener('click', ()=>$('import-file').click());
-  $('import-file').addEventListener('change', async event => {
-    const file = event.target.files[0]; if (!file) return;
-    const button = $('import-excel'), status = $('import-status');
-    button.disabled = true; status.textContent = '正在讀取 Excel…'; status.classList.remove('import-error');
-    try {
-      const result = await MemberExcel.read(file,data.categories);
-      const known = new Set(data.records.map(MemberPolicy.fingerprint));
-      const added = [];
-      for (const record of result.records) {
-        const signature = MemberPolicy.fingerprint(record);
-        if (known.has(signature)) continue;
-        known.add(signature);
-        added.push({...record,id:`import:${crypto.randomUUID()}`});
-      }
-      // Save first: quota or browser storage failures must not leave a partial import.
-      if (added.length) {
-        const next = [...imported,...added];
-        try { localStorage.setItem(storageKey,JSON.stringify(next)); }
-        catch { throw new Error('無法儲存新增名單，可能是瀏覽器禁止本機儲存或空間不足。本次未匯入，請保留 Excel 並更換瀏覽器重試。'); }
-        imported = next; data.records.push(...added);
-        members = buildMembers(data); byId = new Map(members.map(member=>[member.id,member]));
-        reset(); renderStats();
-      }
-      status.textContent = `匯入完成：新增 ${added.length} 筆，略過 ${result.records.length-added.length} 筆完全重複資料${result.excluded ? `、${result.excluded} 筆已移除資料` : ''}。新增名單已儲存在目前瀏覽器。`;
-    } catch(error) { status.textContent = error.message || 'Excel 無法讀取，請使用網頁提供的範本。'; status.classList.add('import-error'); }
-    finally { button.disabled = false; event.target.value = ''; }
-  });
   populateFilters(); renderNav(); renderStats(); render();
 })();
